@@ -1,0 +1,1077 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Resume Tailor</title>
+<style>
+:root {
+  --bg:#0f0f0f; --surface:#161616; --surface2:#1c1c1c;
+  --border:#252525; --border2:#1e1e1e;
+  --text:#e4e4e4; --muted:#5a5a5a; --muted2:#888;
+  --accent:#c8f060; --accent2:#a8d040;
+  --blue:#60a8f0; --blue-bg:#0a1220;
+  --warn:#f0c060; --warn-bg:#1a1500;
+  --danger:#f07060; --danger-bg:#1e0808;
+  --success:#70c060; --success-bg:#0a1a08;
+  --mono:'Courier New',monospace;
+  --sans:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;min-height:100vh;}
+.app{display:grid;grid-template-columns:400px 1fr;min-height:100vh;}
+
+/* ── LEFT PANEL ── */
+.left{background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow:hidden;}
+.left-header{padding:18px 20px 14px;border-bottom:1px solid var(--border);flex-shrink:0;}
+.app-title{font-family:var(--mono);font-size:11px;color:var(--accent);letter-spacing:.12em;text-transform:uppercase;}
+.app-sub{font-size:11px;color:var(--muted2);margin-top:2px;}
+.left-body{flex:1;overflow-y:auto;padding:0;}
+
+/* Tabs */
+.tabs{display:flex;border-bottom:1px solid var(--border);}
+.tab{flex:1;padding:10px 0;text-align:center;font-size:11px;font-family:var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted2);cursor:pointer;transition:color .15s,border-color .15s;border-bottom:2px solid transparent;margin-bottom:-1px;}
+.tab.active{color:var(--accent);border-color:var(--accent);}
+.tab-panel{display:none;padding:16px 18px;gap:13px;flex-direction:column;}
+.tab-panel.active{display:flex;}
+
+/* Fields */
+.field{display:flex;flex-direction:column;gap:4px;}
+.field label{font-size:10px;letter-spacing:.08em;text-transform:uppercase;font-family:var(--mono);color:var(--muted2);}
+.field label span{font-size:9px;color:#b05030;margin-left:4px;letter-spacing:0;text-transform:none;}
+.field input,.field textarea,.field select{
+  background:var(--bg);border:1px solid var(--border);border-radius:5px;
+  color:var(--text);font-family:var(--sans);font-size:13px;
+  padding:8px 11px;outline:none;transition:border-color .15s;width:100%;
+}
+.field input:focus,.field textarea:focus{border-color:var(--accent);}
+.field textarea{resize:vertical;line-height:1.5;}
+.fhint{font-size:10px;color:var(--muted);line-height:1.4;margin-top:2px;}
+.fdivider{border:none;border-top:1px solid var(--border);}
+
+/* Upload zone */
+.upload-zone{
+  border:1px dashed var(--border);border-radius:6px;padding:16px;
+  text-align:center;cursor:pointer;transition:border-color .15s,background .15s;
+  background:var(--bg);
+}
+.upload-zone:hover,.upload-zone.drag{border-color:var(--accent);background:#0d1200;}
+.upload-zone input{display:none;}
+.uz-icon{font-size:20px;opacity:.25;margin-bottom:6px;}
+.uz-text{font-size:12px;color:var(--muted2);}
+.uz-hint{font-size:10px;color:var(--muted);margin-top:3px;}
+
+/* Status badges */
+.status{font-size:11px;font-family:var(--mono);padding:5px 10px;border-radius:4px;display:flex;align-items:center;gap:6px;}
+.status.idle{background:var(--surface2);color:var(--muted2);border:1px solid var(--border);}
+.status.loading{background:var(--blue-bg);color:var(--blue);border:1px solid #1a3060;}
+.status.ok{background:var(--success-bg);color:var(--success);border:1px solid #1a3a14;}
+.status.err{background:var(--danger-bg);color:var(--danger);border:1px solid #3a1414;}
+.status-dot{width:6px;height:6px;border-radius:50%;background:currentColor;}
+.status.loading .status-dot{animation:blink 1s infinite;}
+@keyframes blink{0%,100%{opacity:.3}50%{opacity:1}}
+
+/* Instruction field */
+.inst-field textarea{border-color:#3a3200;background:#0d0c00;color:#e0d080;font-size:12px;}
+.inst-field textarea:focus{border-color:var(--warn);}
+.inst-field label{color:var(--warn);}
+.chips{display:flex;flex-direction:column;gap:3px;margin-top:2px;}
+.chip{font-size:10px;color:#806840;background:#1a1500;border:1px solid #3a3200;border-radius:4px;padding:3px 8px;cursor:pointer;transition:border-color .12s,color .12s;line-height:1.4;}
+.chip:hover{border-color:var(--warn);color:var(--warn);}
+
+/* Action buttons */
+.left-footer{padding:14px 18px;border-top:1px solid var(--border);flex-shrink:0;display:flex;flex-direction:column;gap:8px;}
+.btn-primary{background:var(--accent);color:#0f0f0f;border:none;border-radius:6px;padding:11px;font-family:var(--mono);font-size:12px;font-weight:500;letter-spacing:.04em;cursor:pointer;transition:background .15s;width:100%;}
+.btn-primary:hover{background:var(--accent2);}
+.btn-primary:disabled{opacity:.35;cursor:not-allowed;}
+.btn-secondary{background:transparent;color:var(--muted2);border:1px solid var(--border);border-radius:6px;padding:8px;font-family:var(--mono);font-size:11px;cursor:pointer;transition:color .15s,border-color .15s;width:100%;}
+.btn-secondary:hover{color:var(--accent);border-color:var(--accent);}
+.btn-secondary:disabled{opacity:.35;cursor:not-allowed;}
+.err-box{background:var(--danger-bg);border:1px solid #3a1414;border-radius:5px;padding:9px 11px;font-size:11px;color:var(--danger);display:none;word-break:break-word;font-family:var(--mono);line-height:1.5;}
+
+/* ── RIGHT PANEL ── */
+.right{padding:36px 44px;background:var(--bg);overflow-y:auto;}
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:70vh;gap:12px;color:var(--muted);}
+.empty-glyph{font-family:var(--mono);font-size:42px;opacity:.12;}
+.empty p{font-size:13px;}
+.empty span{font-size:11px;color:#333;}
+.loading-panel{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:70vh;gap:14px;color:var(--muted);}
+.loading-label{font-family:var(--mono);font-size:12px;color:var(--blue);}
+.dots{display:flex;gap:5px;}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--accent);animation:pulse 1.2s infinite ease-in-out;}
+.dot:nth-child(2){animation-delay:.2s;}
+.dot:nth-child(3){animation-delay:.4s;}
+@keyframes pulse{0%,80%,100%{transform:scale(.6);opacity:.4}40%{transform:scale(1);opacity:1}}
+
+/* Resume output */
+.out-wrap{max-width:740px;}
+.out-topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;padding-bottom:14px;border-bottom:1px solid var(--border);}
+.out-tag{font-family:var(--mono);font-size:11px;background:var(--success-bg);color:var(--success);border:1px solid #1a4010;padding:4px 10px;border-radius:20px;}
+.out-actions{display:flex;gap:7px;}
+.btn-out{font-family:var(--mono);font-size:11px;background:transparent;color:var(--muted2);border:1px solid var(--border);padding:6px 13px;border-radius:5px;cursor:pointer;transition:color .15s,border-color .15s;}
+.btn-out:hover{color:var(--accent);border-color:var(--accent);}
+.btn-out:disabled{opacity:.4;cursor:not-allowed;}
+.btn-out.hi{background:var(--accent);color:#0f0f0f;border-color:var(--accent);}
+.btn-out.hi:hover{background:var(--accent2);border-color:var(--accent2);}
+
+/* Resume content */
+.r-name{font-size:24px;font-weight:300;letter-spacing:.07em;text-transform:uppercase;}
+.r-subtitle{font-family:var(--mono);font-size:11px;color:var(--accent);letter-spacing:.06em;margin-top:3px;}
+.r-contact{display:flex;flex-wrap:wrap;gap:14px;margin-top:8px;font-size:12px;color:var(--muted2);font-family:var(--mono);}
+.r-contact a{color:var(--accent);text-decoration:none;}
+.r-divider{border:none;border-top:1px solid var(--border);margin:16px 0;}
+.r-sec{margin-bottom:20px;}
+.r-sh{font-family:var(--mono);font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin-bottom:8px;padding-bottom:5px;border-bottom:1px solid var(--border2);}
+.r-summary{font-size:13px;line-height:1.75;color:#aaa;}
+.sk-row{display:flex;gap:8px;margin-bottom:4px;font-size:13px;}
+.sk-key{font-family:var(--mono);font-size:10px;color:var(--muted2);min-width:115px;padding-top:2px;}
+.proj{margin-bottom:11px;}
+.proj-name{font-size:13px;font-weight:500;}
+.proj-tag{font-family:var(--mono);font-size:10px;color:var(--muted2);margin-left:6px;font-weight:400;}
+.blist{margin-top:4px;padding-left:14px;display:flex;flex-direction:column;gap:2px;}
+.blist li{font-size:12.5px;list-style:disc;color:#999;}
+.blist li::marker{color:#2e2e2e;}
+.exp{margin-bottom:13px;}
+.exp-hdr{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px;}
+.exp-co{font-size:13px;font-weight:500;}
+.exp-ro{font-size:11px;color:var(--muted2);font-family:var(--mono);}
+.exp-dt{font-size:10px;color:var(--muted2);font-family:var(--mono);}
+.edu-r{margin-bottom:6px;}
+.edu-d{font-size:13px;font-weight:500;}
+.edu-s{font-size:11px;color:var(--muted2);font-family:var(--mono);}
+.cert-l{display:flex;flex-direction:column;gap:3px;}
+.cert-i{font-size:12.5px;color:#999;padding-left:11px;position:relative;}
+.cert-i::before{content:'·';position:absolute;left:0;color:#444;}
+.plink{font-family:var(--mono);font-size:10px;color:var(--muted);margin-bottom:8px;}
+.plink a{color:var(--accent);text-decoration:none;}
+.inst-badge{font-family:var(--mono);font-size:10px;background:var(--warn-bg);color:var(--warn);border:1px solid #3a3200;border-radius:4px;padding:4px 10px;margin-bottom:12px;display:inline-block;}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- ════ LEFT PANEL ════ -->
+<div class="left">
+  <div class="left-header">
+    <div class="app-title">Resume Tailor</div>
+    <div class="app-sub">Upload any resume · Tailor to any job</div>
+    <div style="margin-top:10px">
+      <div style="font-size:10px;font-family:var(--mono);color:var(--muted2);letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px">
+        Anthropic API Key <span style="color:#b05030;font-size:9px">required</span>
+      </div>
+      <div style="position:relative">
+        <input type="password" id="apiKeyInput"
+          placeholder="sk-ant-..."
+          oninput="saveApiKey(this.value)"
+          style="width:100%;background:var(--bg);border:1px solid var(--border);border-radius:5px;color:var(--text);font-family:var(--mono);font-size:12px;padding:7px 60px 7px 10px;outline:none;"
+          onfocus="this.style.borderColor='var(--accent)'"
+          onblur="this.style.borderColor='var(--border)'"
+        />
+        <span id="keyStatus" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:10px;font-family:var(--mono);color:var(--muted)">not set</span>
+      </div>
+      <div style="font-size:10px;color:var(--muted);margin-top:3px;line-height:1.4">
+        Get yours at <span style="color:var(--accent)">console.anthropic.com</span> · Stored in memory only, never saved.
+      </div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" id="tab-profile" onclick="switchTab('profile')">Profile</div>
+    <div class="tab" id="tab-job" onclick="switchTab('job')">Job</div>
+  </div>
+
+  <!-- PROFILE TAB -->
+  <div class="tab-panel active" id="panel-profile">
+
+    <div class="field">
+      <label>Resume <span>required · PDF or DOCX</span></label>
+      <div class="upload-zone" id="uploadZone"
+        ondragover="handleDragOver(event)"
+        ondragleave="handleDragLeave(event)"
+        ondrop="handleDrop(event)"
+        onclick="document.getElementById('fileInput').click()">
+        <input type="file" id="fileInput" accept=".pdf,.docx,.doc,.txt" onchange="handleFileSelect(event)"/>
+        <div class="uz-icon">⬆</div>
+        <div class="uz-text" id="uzText">Click or drag & drop your resume</div>
+        <div class="uz-hint">PDF, DOCX, or plain text</div>
+      </div>
+    </div>
+
+    <div id="profileStatus" class="status idle">
+      <div class="status-dot"></div>
+      <span id="profileStatusText">No profile loaded yet</span>
+    </div>
+
+    <button class="btn-secondary" id="extractBtn" onclick="extractProfile()" disabled>
+      ↳ Extract profile from resume
+    </button>
+
+    <hr class="fdivider"/>
+
+    <div class="field">
+      <label>Portfolio <span style="color:var(--muted);font-size:9px">optional</span></label>
+      <textarea id="portfolioText" rows="4" placeholder="Paste portfolio content, project summaries, case study highlights, or a portfolio URL description…"></textarea>
+      <div class="fhint">Case study details, project outcomes, links. Will be included in profile extraction.</div>
+    </div>
+
+    <div class="field">
+      <label>Certifications <span style="color:var(--muted);font-size:9px">optional</span></label>
+      <textarea id="certsText" rows="3" placeholder="List your certifications here, one per line or separated by | "></textarea>
+    </div>
+
+    <div class="field">
+      <label>LinkedIn / Extra context <span style="color:var(--muted);font-size:9px">optional</span></label>
+      <textarea id="linkedinText" rows="3" placeholder="Paste LinkedIn summary, headline, or any additional professional context…"></textarea>
+    </div>
+
+  </div>
+
+  <!-- JOB TAB -->
+  <div class="tab-panel" id="panel-job">
+
+    <div class="field">
+      <label>Job Title <span>required</span></label>
+      <input id="jt" type="text" placeholder="e.g. Product Manager – Growth"/>
+    </div>
+
+    <div class="field">
+      <label>Company Name <span>required</span></label>
+      <input id="cn" type="text" placeholder="e.g. GoSats"/>
+    </div>
+
+    <div class="field">
+      <label>Company Website <span style="color:var(--muted);font-size:9px">optional</span></label>
+      <input id="cu" type="text" placeholder="https://..."/>
+      <div class="fhint">Used to understand what the company does — never written into your resume.</div>
+    </div>
+
+    <div class="field">
+      <label>Job Description <span>required</span></label>
+      <textarea id="jd" rows="8" placeholder="Paste the full job description here…"></textarea>
+    </div>
+
+    <hr class="fdivider"/>
+
+    <div class="field inst-field">
+      <label>Custom Instructions</label>
+      <textarea id="ci" rows="4" placeholder="e.g. Lead with the most recent project. Drop the oldest role. Focus the summary on leadership. Keep it under 3 sentences…"></textarea>
+      <div class="fhint" style="color:#806840">Override defaults — project order, which roles to show, wording corrections, tone.</div>
+    </div>
+
+    <div class="chips">
+      <div style="font-size:10px;color:#444;font-family:var(--mono);margin-bottom:1px">Quick examples:</div>
+      <div class="chip" onclick="addChip('Keep the summary under 3 sentences.')">→ Shorter summary</div>
+      <div class="chip" onclick="addChip('Only include the 3 most recent experience roles.')">→ Recent 3 roles only</div>
+      <div class="chip" onclick="addChip('Remove the oldest experience entry.')">→ Drop oldest role</div>
+      <div class="chip" onclick="addChip('Prioritise technical and product skills over business/sales skills.')">→ Lead with technical skills</div>
+      <div class="chip" onclick="addChip('Highlight metrics and quantified achievements wherever possible.')">→ Push metrics forward</div>
+      <div class="chip" onclick="addChip('Use a confident, senior tone throughout.')">→ Senior tone</div>
+      <div class="chip" onclick="addChip('Focus the summary on leadership and cross-functional collaboration.')">→ Emphasise leadership</div>
+      <div class="chip" onclick="addChip('Make the summary more concise and results-focused.')">→ Results-focused summary</div>
+    </div>
+
+  </div>
+
+  <div class="left-footer">
+    <button class="btn-primary" id="genBtn" onclick="generateResume()">→ Generate tailored resume</button>
+    <div class="err-box" id="em"></div>
+  </div>
+</div>
+
+<!-- ════ RIGHT PANEL ════ -->
+<div class="right" id="rightPanel">
+  <div class="empty">
+    <div class="empty-glyph">[ ]</div>
+    <p>Your tailored resume will appear here</p>
+    <span>Step 1: Upload resume → Extract profile</span>
+    <span>Step 2: Fill job details → Generate</span>
+  </div>
+</div>
+
+</div><!-- /app -->
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+
+/* ════════════════════════════════
+   STATE
+════════════════════════════════ */
+let profileData    = null;   // extracted structured profile JSON
+let rawResumeText  = '';     // raw text from uploaded file
+let rdata          = null;   // generated resume JSON
+let currentFileType = '';    // 'pdf', 'docx', 'txt'
+let currentFileData = null;  // base64 for direct PDF API upload
+let apiKey = '';              // user's Anthropic API key
+
+/* ════════════════════════════════
+   TAB SWITCHING
+════════════════════════════════ */
+function switchTab(name) {
+  ['profile','job'].forEach(t => {
+    document.getElementById('tab-'+t).classList.toggle('active', t===name);
+    document.getElementById('panel-'+t).classList.toggle('active', t===name);
+  });
+}
+
+/* ════════════════════════════════
+   FILE HANDLING
+════════════════════════════════ */
+function handleDragOver(e) { e.preventDefault(); document.getElementById('uploadZone').classList.add('drag'); }
+function handleDragLeave(e) { document.getElementById('uploadZone').classList.remove('drag'); }
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('uploadZone').classList.remove('drag');
+  const file = e.dataTransfer.files[0];
+  if (file) processFile(file);
+}
+function handleFileSelect(e) {
+  const file = e.target.files[0];
+  if (file) processFile(file);
+}
+
+async function processFile(file) {
+  setStatus('loading', 'Reading file…');
+  document.getElementById('uzText').textContent = file.name;
+  document.getElementById('extractBtn').disabled = true;
+  currentFileData = null;
+  currentFileType = file.name.split('.').pop().toLowerCase();
+  try {
+    if (currentFileType === 'pdf') {
+      // Convert to base64 — Claude reads it natively, no page loss, no fake-worker issues
+      const ab = await file.arrayBuffer();
+      const uint8 = new Uint8Array(ab);
+      let binary = '';
+      const chunk = 8192;
+      for (let i = 0; i < uint8.length; i += chunk) {
+        binary += String.fromCharCode.apply(null, uint8.subarray(i, Math.min(i + chunk, uint8.length)));
+      }
+      currentFileData = btoa(binary);
+      rawResumeText = '[PDF direct upload]';
+      setStatus('ok', `PDF ready — ${(uint8.length/1024).toFixed(0)} KB — Claude will read all pages directly`);
+    } else if (currentFileType === 'docx' || currentFileType === 'doc') {
+      rawResumeText = await extractDOCX(file);
+      if (!rawResumeText || rawResumeText.trim().length < 50) throw new Error('Could not read DOCX. Try saving as PDF.');
+      setStatus('ok', `DOCX ready — ${rawResumeText.length} chars extracted`);
+    } else {
+      rawResumeText = await file.text();
+      if (!rawResumeText || rawResumeText.trim().length < 50) throw new Error('Could not read file content.');
+      setStatus('ok', `File ready — ${rawResumeText.length} chars read`);
+    }
+    document.getElementById('extractBtn').disabled = false;
+  } catch(e) {
+    setStatus('err', 'Read error: ' + e.message);
+  }
+}
+
+async function extractPDF(file) {
+  try {
+    if (typeof pdfjsLib === 'undefined') throw new Error('PDF.js not loaded');
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    const ab = await file.arrayBuffer();
+    const pdf = await pdfjsLib.getDocument({ data: ab }).promise;
+    let text = '';
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const page = await pdf.getPage(i);
+      const content = await page.getTextContent();
+      // Preserve line structure by grouping items by y-position
+      const items = content.items;
+      let lastY = null;
+      for (const item of items) {
+        if (lastY !== null && Math.abs(item.transform[5] - lastY) > 3) text += '\n';
+        text += item.str;
+        lastY = item.transform[5];
+      }
+      text += '\n\n';
+    }
+    return text.trim();
+  } catch(e) {
+    throw new Error('PDF parse failed: ' + e.message);
+  }
+}
+
+async function extractDOCX(file) {
+  try {
+    if (typeof mammoth === 'undefined') throw new Error('mammoth not loaded');
+    const ab = await file.arrayBuffer();
+    const result = await mammoth.extractRawText({ arrayBuffer: ab });
+    return result.value;
+  } catch(e) {
+    throw new Error('DOCX parse failed: ' + e.message);
+  }
+}
+
+/* ════════════════════════════════
+   STATUS HELPER
+════════════════════════════════ */
+function setStatus(type, msg) {
+  const el = document.getElementById('profileStatus');
+  el.className = 'status ' + type;
+  document.getElementById('profileStatusText').textContent = msg;
+}
+
+/* ════════════════════════════════
+   STEP 1 — EXTRACT PROFILE
+════════════════════════════════ */
+const EXTRACT_SYS = `You are a resume parser. Extract ALL information from the provided resume text into a structured JSON object.
+
+CRITICAL EXTRACTION RULES:
+1. PRESERVE ORDER: Experience entries MUST be in the EXACT ORDER they appear in the resume (almost always reverse-chronological — most recent first). Do NOT sort or reorder them.
+2. NO MIXING: Each experience entry's bullets must ONLY contain responsibilities and achievements from THAT specific company. Never move a fact from one company to another.
+3. COMPLETENESS: Extract every experience entry, every project, every skill, every certification. Do not summarise or omit anything.
+4. DATES: Preserve exact date strings as written (e.g. "Jan 2023 - Jun 2025", "Jul 2025 - Present").
+5. FACTS STAY HOME: A metric or achievement belongs to the company where it was achieved. Never reassign.
+
+FIELD RULES - what goes where:
+- contact.linkedin: ONLY a LinkedIn URL or profile handle (e.g. linkedin.com/in/username). Nothing else goes here.
+- contact.portfolio: ONLY a portfolio or personal website URL.
+- contact.phone: ONLY a phone number.
+- contact.email: ONLY an email address.
+- certifications: ONLY professional certifications, courses, credentials, fellowships, or training programmes. Do NOT put URLs, LinkedIn handles, email addresses, or contact details here. Section headings for certifications vary widely — look for ANY of these: "Certifications", "Certifications & Growth", "Training", "Credentials", "Professional Development", "Courses", "Licenses", "Awards & Certifications", "Education & Training", or similar. Extract EVERY item from such sections verbatim. Also scan the entire document for items that mention "Certified", "Fellowship", "Belt", "Certificate", "Diploma", "Course", "Bootcamp" even outside a dedicated section.
+- skills: Group into logical categories (e.g. "Product", "Technical", "Soft Skills"). Do not put certifications in skills.
+- projects: Only include if the resume has a dedicated Projects or Portfolio section. Each project needs a name, one-line tag/outcome, and bullets.
+
+Return ONLY valid JSON, no markdown, no backticks:
+{
+  "name": "",
+  "contact": {"phone":"","email":"","linkedin":"","portfolio":""},
+  "current_title": "",
+  "summary": "",
+  "skills": [{"category":"","items":"comma-separated skills"}],
+  "experience": [
+    {
+      "company": "",
+      "role": "",
+      "period": "",
+      "bullets": ["exact bullet from resume"]
+    }
+  ],
+  "projects": [
+    {
+      "name": "",
+      "tag": "one-line outcome",
+      "bullets": [""]
+    }
+  ],
+  "education": [
+    {"degree":"","institution":"","period":""}
+  ],
+  "certifications": ["every certification found in the resume — never empty if resume has a certifications section"]
+}`
+
+async function recoverEducation(rawText) {
+  const eduPrompt = `Extract ALL education entries from this resume. Look for sections labeled "Education", "Academic Background", "Qualifications", or similar. Return ONLY a valid JSON array. No markdown: [{"degree":"","institution":"","period":""}] or []`;
+
+  let eduMessages;
+  if (currentFileType === 'pdf' && currentFileData) {
+    eduMessages = [{ role: 'user', content: [
+      { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: currentFileData } },
+      { type: 'text', text: eduPrompt }
+    ]}];
+  } else {
+    eduMessages = [{ role: 'user', content: eduPrompt + '\n\nRESUME:\n' + rawText.slice(0,5000) }];
+  }
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify({ model:'claude-sonnet-4-20250514', max_tokens:400, messages: eduMessages })
+    });
+    if (!resp.ok) return null;
+    const data = await resp.json();
+    const raw = data.content.filter(b=>b.type==='text').map(b=>b.text).join('');
+    const clean = raw.replace(/```json\n?/g,'').replace(/```\n?/g,'').trim();
+    const result = JSON.parse(clean);
+    return Array.isArray(result) ? result.filter(e=>e.degree||e.institution) : null;
+  } catch(e) { return null; }
+}
+
+async function recoverCertifications(rawText) {
+  // Focused second-pass extraction specifically for certifications
+  // Handles non-standard section headings like "Certifications & Growth", "Training", etc.
+  const prompt = `Extract ALL professional certifications, courses, credentials, fellowships, and training programmes from this resume.
+
+Section headings vary — look for: "Certifications", "Certifications & Growth", "Training", "Credentials", "Professional Development", "Courses", "Licenses", "Awards", or any similar label.
+
+Also scan the ENTIRE document for items that look like certifications — anything mentioning certificate names, issuing organisations, credential IDs, or words like "Certified", "Fellowship", "Belt", "Certificate", "Diploma", "Course", "Bootcamp", "Program".
+
+Return ONLY a valid JSON array of strings, one certification per item. No markdown, no explanation:
+["Full certification name here", "Another certification"]
+
+If none found, return: []
+
+RESUME:
+${rawText.slice(0, 5000)}`;
+
+  let certMessages2;
+  if (currentFileType === 'pdf' && currentFileData) {
+    certMessages2 = [{ role: 'user', content: [
+      { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: currentFileData } },
+      { type: 'text', text: prompt }
+    ]}];
+  } else {
+    certMessages2 = [{ role: 'user', content: prompt }];
+  }
+
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 600,
+        messages: certMessages2
+      })
+    });
+    if (!resp.ok) return null;
+    const data = await resp.json();
+    const raw = data.content.filter(b => b.type === 'text').map(b => b.text).join('');
+    const clean = raw.replace(/```json\n?/g,'').replace(/```\n?/g,'').trim();
+    const result = JSON.parse(clean);
+    return Array.isArray(result) ? result.filter(Boolean) : null;
+  } catch(e) {
+    return null;
+  }
+}
+
+async function extractProfile() {
+  if (!checkApiKey()) return;
+  const btn = document.getElementById('extractBtn');
+  btn.disabled = true;
+  btn.textContent = '↳ Extracting…';
+  setStatus('loading', 'Sending to AI for extraction…');
+  showLoading('Extracting your profile…');
+
+  const portfolio = document.getElementById('portfolioText').value.trim();
+  const certs     = document.getElementById('certsText').value.trim();
+  const linkedin  = document.getElementById('linkedinText').value.trim();
+
+  // Build message — send PDF as document (Claude reads all pages natively)
+  let extractMessages;
+  if (currentFileType === 'pdf' && currentFileData) {
+    const parts = [
+      { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: currentFileData } }
+    ];
+    let note = 'Extract the complete profile from this resume. Read every page carefully — Education and Certifications often appear on the last page.';
+    if (portfolio) note += `\n\nPORTFOLIO/PROJECTS:\n${portfolio.slice(0,1500)}`;
+    if (certs)     note += `\n\nADDITIONAL CERTIFICATIONS:\n${certs.slice(0,500)}`;
+    if (linkedin)  note += `\n\nEXTRA CONTEXT:\n${linkedin.slice(0,500)}`;
+    parts.push({ type: 'text', text: note });
+    extractMessages = [{ role: 'user', content: parts }];
+  } else {
+    let content = `RESUME TEXT:\n${rawResumeText.slice(0, 4000)}`;
+    if (portfolio) content += `\n\nPORTFOLIO / PROJECTS:\n${portfolio.slice(0, 1500)}`;
+    if (certs)     content += `\n\nCERTIFICATIONS:\n${certs.slice(0, 500)}`;
+    if (linkedin)  content += `\n\nLINKEDIN / EXTRA CONTEXT:\n${linkedin.slice(0, 500)}`;
+    extractMessages = [{ role: 'user', content }];
+  }
+
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 4096,
+        system: EXTRACT_SYS,
+        messages: extractMessages
+      })
+    });
+    if (!resp.ok) { const t = await resp.text(); throw new Error(`HTTP ${resp.status}: ${t.slice(0,150)}`); }
+    const data = await resp.json();
+    const raw = data.content.filter(b=>b.type==='text').map(b=>b.text).join('');
+    const clean = raw.replace(/```json\n?/g,'').replace(/```\n?/g,'').trim();
+    // Detect truncation — if response was cut off, certifications/education at bottom get lost
+    if (data.stop_reason === 'max_tokens') {
+      console.warn('Extraction truncated — running targeted recovery for missing fields');
+    }
+    profileData = JSON.parse(clean);
+
+    // Validate certifications — if empty or contains non-cert content (URLs etc), run recovery pass
+    const rawCerts = profileData.certifications || [];
+    const hasValidCerts = rawCerts.some(c =>
+      c && c.length > 4 &&
+      !c.match(/^https?:\/\//i) &&
+      !c.match(/linkedin\.com/i) &&
+      !c.match(/^\+?[\d\s\-\(\)]+$/)
+    );
+    if (!hasValidCerts && rawResumeText.length > 50) {
+      setStatus('loading', 'Recovering certifications…');
+      const recovered = await recoverCertifications(rawResumeText);
+      if (recovered && recovered.length > 0) {
+        profileData.certifications = recovered;
+      }
+    }
+
+    // Education recovery — same issue as certs, often at bottom of resume and gets cut off
+    const rawEdu = profileData.education || [];
+    if (rawEdu.length === 0 && rawResumeText.length > 50) {
+      setStatus('loading', 'Recovering education…');
+      const recoveredEdu = await recoverEducation(rawResumeText);
+      if (recoveredEdu && recoveredEdu.length > 0) profileData.education = recoveredEdu;
+    }
+
+    const expCount  = (profileData.experience||[]).length;
+    const projCount = (profileData.projects||[]).length;
+    const certCount = (profileData.certifications||[]).length;
+    const eduCount  = (profileData.education||[]).length;
+    setStatus('ok', `Profile loaded — ${expCount} roles · ${projCount} projects · ${certCount} certs · ${eduCount} edu`);
+    showProfilePreview(profileData);
+    btn.textContent = '↳ Re-extract profile';
+    btn.disabled = false;
+  } catch(e) {
+    setStatus('err', 'Extraction failed: ' + e.message);
+    btn.textContent = '↳ Extract profile from resume';
+    btn.disabled = false;
+    showRight(`<div class="empty"><div class="empty-glyph">[ ]</div><p>Extraction failed</p><span>${esc(e.message)}</span></div>`);
+  }
+}
+
+function showProfilePreview(p) {
+  const expRows = (p.experience||[]).map((x,i) =>
+    `<div style="display:flex;justify-content:space-between;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--border2)">
+      <div>
+        <span style="font-size:12px;font-weight:500">${esc(x.company)}</span>
+        <span style="font-size:10px;color:var(--muted2);margin-left:6px;font-family:var(--mono)">${esc(x.role)}</span>
+      </div>
+      <span style="font-size:10px;color:var(--muted);font-family:var(--mono)">${esc(x.period)}</span>
+    </div>`
+  ).join('');
+
+  const projRows = (p.projects||[]).map(x =>
+    `<div style="font-size:12px;padding:4px 0;border-bottom:1px solid var(--border2);color:#aaa">${esc(x.name)}</div>`
+  ).join('');
+
+  showRight(`
+    <div class="out-wrap">
+      <div style="margin-bottom:24px">
+        <div style="font-size:22px;font-weight:300;letter-spacing:.06em;text-transform:uppercase">${esc(p.name||'')}</div>
+        <div style="font-size:11px;color:var(--accent);font-family:var(--mono);margin-top:3px">${esc(p.current_title||'')}</div>
+        <div style="font-size:12px;color:var(--muted2);font-family:var(--mono);margin-top:6px;display:flex;flex-wrap:wrap;gap:12px">
+          ${p.contact?.email ? `<span>${esc(p.contact.email)}</span>` : ''}
+          ${p.contact?.phone ? `<span>${esc(p.contact.phone)}</span>` : ''}
+          ${p.contact?.linkedin ? `<span>${esc(p.contact.linkedin)}</span>` : ''}
+        </div>
+      </div>
+      <div style="margin-bottom:20px">
+        <div class="r-sh">Experience (${(p.experience||[]).length} roles — in order from resume)</div>
+        ${expRows || '<div style="font-size:12px;color:var(--muted)">No experience found</div>'}
+      </div>
+      <div style="margin-bottom:20px">
+        <div class="r-sh">Projects (${(p.projects||[]).length})</div>
+        ${projRows || '<div style="font-size:12px;color:var(--muted)">No projects found</div>'}
+      </div>
+      <div style="margin-bottom:20px">
+        <div class="r-sh">Education (${(p.education||[]).length})</div>
+        ${(p.education||[]).length > 0
+          ? (p.education||[]).map(e => `<div style="font-size:12px;padding:4px 0;border-bottom:1px solid var(--border2);display:flex;justify-content:space-between"><span style="color:#ccc">${esc(e.degree)}</span><span style="color:var(--muted);font-family:var(--mono);font-size:10px">${esc(e.institution)} · ${esc(e.period)}</span></div>`).join('')
+          : '<div style="font-size:12px;color:var(--danger)">⚠ Not found — will auto-recover on extract</div>'
+        }
+      </div>
+      <div style="margin-bottom:20px">
+        <div class="r-sh">Certifications (${(p.certifications||[]).length})</div>
+        ${(p.certifications||[]).length > 0
+          ? (p.certifications||[]).map(c => `<div style="font-size:12px;padding:3px 0;border-bottom:1px solid var(--border2);color:#aaa">${esc(c)}</div>`).join('')
+          : '<div style="font-size:12px;color:var(--danger)">⚠ Not found — will auto-recover on extract</div>'
+        }
+      </div>
+      <div style="font-size:11px;color:var(--muted2);font-family:var(--mono);padding:10px;background:var(--success-bg);border:1px solid #1a3a14;border-radius:5px">
+        ✓ Profile extracted. Switch to the Job tab and generate your tailored resume.
+      </div>
+    </div>`);
+}
+
+/* ════════════════════════════════
+   STEP 2 — GENERATE RESUME
+════════════════════════════════ */
+const TAILOR_SYS = `You are a professional resume writer. Your task is to tailor a candidate's resume for a specific job application.
+
+═══ CRITICAL RULES — MUST FOLLOW ALL ═══
+
+RULE 1 — THE JD IS READ-ONLY INPUT:
+The job description, target company name, and company website tell you what the employer wants.
+They are NEVER content to copy into the candidate's resume.
+NEVER write the target company's name into experience or projects as if the candidate works/worked there.
+NEVER use the target company's product names or internal terminology as the candidate's own work.
+Use JD keywords ONLY to decide which of the candidate's real skills and experiences to surface and emphasise.
+
+RULE 2 — EXPERIENCE ORDER IS FIXED (most critical fix):
+Experience MUST appear in REVERSE CHRONOLOGICAL ORDER — most recent role first.
+You may choose WHICH roles to include (pick the most relevant), but among those chosen, their ORDER must be reverse-chronological (same order as provided in the profile).
+NEVER move an older role above a newer one to make it seem more relevant.
+
+RULE 3 — NO FACT CONTAMINATION (most critical fix):
+Each bullet point MUST describe work done EXCLUSIVELY at that specific company.
+NEVER move a metric, achievement, or responsibility from one company to another.
+The facts belong to the company where they were earned.
+If a fact is from Company A, it stays in Company A's bullets. Full stop.
+
+RULE 4 — REPHRASE, NEVER REASSIGN:
+You may rephrase existing bullets to surface JD-relevant keywords.
+You may NOT invent new achievements or move existing ones between companies.
+The rephrasing must remain factually accurate and grounded in the original bullet.
+
+RULE 5 — SUMMARY RULE:
+The summary describes the candidate's own background and how it prepares them for this role.
+It may mention the target company ONCE in a forward-looking framing ("ready to bring X to [Company]").
+It must NEVER claim the candidate currently works at or has built products for the target company.
+
+RULE 6 — NEVER INVENT:
+Only use metrics and achievements present in the provided profile.
+Do not fabricate numbers, percentages, or outcomes.
+
+If custom instructions are provided, they override the formatting defaults but NOT these 6 rules.
+
+OUTPUT: Return ONLY a valid JSON object. No markdown, no backticks, no explanation.
+
+JSON structure:
+{"title":"","summary":"","skills":[{"category":"","items":""}],"projects":[{"name":"","tag":"","bullets":["",""]},{"name":"","tag":"","bullets":["",""]},{"name":"","tag":"","bullets":["",""]}],"experience":[{"company":"","role":"","period":"","bullets":["",""]},{"company":"","role":"","period":"","bullets":["",""]},{"company":"","role":"","period":"","bullets":["",""]},{"company":"","role":"","period":"","bullets":["",""]}],"education":[{"degree":"","institution":"","period":""}],"certifications":[""]}`;
+
+async function generateResume() {
+  if (!checkApiKey()) return;
+  const jt = document.getElementById('jt').value.trim();
+  const cn = document.getElementById('cn').value.trim();
+  const jd = document.getElementById('jd').value.trim();
+  const cu = document.getElementById('cu').value.trim();
+  const ci = document.getElementById('ci').value.trim();
+  const em = document.getElementById('em');
+  em.style.display = 'none';
+
+  if (!profileData) {
+    em.textContent = 'Please upload a resume and extract your profile first (Profile tab).';
+    em.style.display = 'block';
+    return;
+  }
+  if (!jt || !cn || !jd) {
+    em.textContent = 'Please fill in job title, company name, and job description (Job tab).';
+    em.style.display = 'block';
+    switchTab('job');
+    return;
+  }
+
+  const btn = document.getElementById('genBtn');
+  btn.disabled = true;
+  btn.textContent = '→ Tailoring…';
+  showLoading('Tailoring your resume…');
+
+  // Build the user message — explicit framing to prevent contamination
+  let um = `TARGET ROLE (where the candidate is APPLYING — not where they work):
+Job Title: ${jt}
+Company: ${cn}${cu ? '\nCompany Website: ' + cu : ''}
+
+JOB DESCRIPTION (read to understand what to emphasise from the candidate's REAL background — do NOT copy any of this into their experience):
+${jd.slice(0, 2500)}
+
+CANDIDATE'S ACTUAL PROFILE (extracted from their real resume — all facts must stay with their correct company):
+${JSON.stringify(profileData, null, 1)}
+
+TAILORING INSTRUCTIONS:
+- Select the 3 most relevant projects from the profile (2 bullets each, max 18 words per bullet)
+- Select the 4 most relevant experience roles but present them in REVERSE CHRONOLOGICAL ORDER (most recent first, same order as profile)
+- Each bullet must only reference work done at that specific company
+- Rephrase bullets to surface JD keywords while keeping facts accurate
+- summary: 3-4 sentences about the candidate's own background and fit for this role at ${cn}${ci ? '\n\nCUSTOM INSTRUCTIONS (follow precisely, override formatting defaults but not the 6 core rules):\n' + ci : ''}`;
+
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 4096,
+        system: TAILOR_SYS,
+        messages: [{ role: 'user', content: um }]
+      })
+    });
+    if (!resp.ok) { const t = await resp.text(); throw new Error(`HTTP ${resp.status}: ${t.slice(0,200)}`); }
+    const data = await resp.json();
+    if (data.stop_reason === 'max_tokens') throw new Error('Response truncated. Try a shorter JD.');
+    const raw = data.content.filter(b=>b.type==='text').map(b=>b.text).join('');
+    const clean = raw.replace(/```json\n?/g,'').replace(/```\n?/g,'').trim();
+    rdata = JSON.parse(clean);
+    renderResume(rdata, jt, cn, ci);
+  } catch(e) {
+    em.textContent = 'Error: ' + e.message;
+    em.style.display = 'block';
+    showProfilePreview(profileData);
+  }
+  btn.disabled = false;
+  btn.textContent = '→ Generate tailored resume';
+}
+
+/* ════════════════════════════════
+   RENDER RESUME
+════════════════════════════════ */
+function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function renderResume(d, jt, cn, ci) {
+  const pH = (d.projects||[]).map(p => `
+    <div class="proj">
+      <div class="proj-name">${esc(p.name)}<span class="proj-tag">— ${esc(p.tag)}</span></div>
+      <ul class="blist">${(p.bullets||[]).map(b=>`<li>${esc(b)}</li>`).join('')}</ul>
+    </div>`).join('');
+
+  const eH = (d.experience||[]).map(x => `
+    <div class="exp">
+      <div class="exp-hdr">
+        <div><div class="exp-co">${esc(x.company)}</div><div class="exp-ro">${esc(x.role)}</div></div>
+        <div class="exp-dt">${esc(x.period)}</div>
+      </div>
+      <ul class="blist">${(x.bullets||[]).map(b=>`<li>${esc(b)}</li>`).join('')}</ul>
+    </div>`).join('');
+
+  const sH = (d.skills||[]).map(s =>
+    `<div class="sk-row"><span class="sk-key">${esc(s.category)}</span><span style="color:#bbb">${esc(s.items)}</span></div>`
+  ).join('');
+
+  const eduH = (d.education||[]).map(e =>
+    `<div class="edu-r"><div class="edu-d">${esc(e.degree)}</div><div class="edu-s">${esc(e.institution)} · ${esc(e.period)}</div></div>`
+  ).join('');
+
+  const certH = (d.certifications||[]).filter(Boolean).map(c =>
+    `<div class="cert-i">${esc(c)}</div>`
+  ).join('');
+
+  const pLink = (profileData?.contact?.portfolio || profileData?.contact?.linkedin || '');
+
+  showRight(`
+    <div class="out-wrap">
+      <div class="out-topbar">
+        <span class="out-tag">${esc(jt)} · ${esc(cn)}</span>
+        <div class="out-actions">
+          <button class="btn-out" id="copyBtn" onclick="copyText()">Copy text</button>
+          <button class="btn-out hi" id="pdfBtn" onclick="downloadPDF()">Download PDF</button>
+        </div>
+      </div>
+      ${ci ? '<div class="inst-badge">↳ Custom instructions applied</div>' : ''}
+      <div class="r-name">${esc(profileData?.name || '')}</div>
+      <div class="r-subtitle">${esc(d.title)}</div>
+      <div class="r-contact">
+        ${profileData?.contact?.phone ? `<span>${esc(profileData.contact.phone)}</span>` : ''}
+        ${profileData?.contact?.email ? `<span>${esc(profileData.contact.email)}</span>` : ''}
+        ${profileData?.contact?.linkedin ? `<a href="${esc(profileData.contact.linkedin)}" target="_blank">${esc(profileData.contact.linkedin)}</a>` : ''}
+        ${pLink && pLink !== profileData?.contact?.linkedin ? `<a href="${esc(pLink)}" target="_blank">Portfolio ↗</a>` : ''}
+      </div>
+      <hr class="r-divider">
+      <div class="r-sec"><div class="r-sh">Professional Summary</div><div class="r-summary">${esc(d.summary)}</div></div>
+      <div class="r-sec"><div class="r-sh">Core Skills</div>${sH}</div>
+      ${pH ? `<div class="r-sec"><div class="r-sh">Product Management Projects</div>${pLink?`<div class="plink">Portfolio: <a href="${esc(pLink)}" target="_blank">${esc(pLink)}</a></div>`:''}${pH}</div>` : ''}
+      <div class="r-sec"><div class="r-sh">Professional Experience</div>${eH}</div>
+      ${eduH ? `<div class="r-sec"><div class="r-sh">Education</div>${eduH}</div>` : ''}
+      ${certH ? `<div class="r-sec"><div class="r-sh">Certifications</div><div class="cert-l">${certH}</div></div>` : ''}
+    </div>`);
+}
+
+/* ════════════════════════════════
+   PDF GENERATION
+════════════════════════════════ */
+function downloadPDF() {
+  if (!rdata) return;
+  const pdfBtn = document.getElementById('pdfBtn');
+  pdfBtn.disabled = true; pdfBtn.textContent = 'Building…';
+  try {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation:'portrait', unit:'mm', format:'a4' });
+    const LM=18,RM=18,PW=210,PH=297,CW=PW-LM-RM;
+    let y=18;
+    const guard=(n)=>{ if(y+n>PH-14){doc.addPage();y=18;} };
+    const bul=(text)=>{
+      guard(7);
+      doc.setFontSize(9.5);doc.setFont('helvetica','normal');doc.setTextColor(60,60,60);
+      doc.text('\u2022',LM+1,y);
+      const ll=doc.splitTextToSize(String(text),CW-6);
+      doc.text(ll,LM+5,y);y+=ll.length*4.2+0.8;
+    };
+    const sec=(title)=>{
+      guard(12);
+      doc.setFontSize(8);doc.setFont('helvetica','bold');doc.setTextColor(130,130,130);
+      doc.text(title.toUpperCase(),LM,y);y+=2.5;
+      doc.setDrawColor(200,200,200);doc.setLineWidth(0.25);
+      doc.line(LM,y,PW-RM,y);y+=5;
+    };
+    const name = profileData?.name || '';
+    doc.setFontSize(20);doc.setFont('helvetica','bold');doc.setTextColor(15,15,15);
+    doc.text(name.toUpperCase(),LM,y);y+=2;
+    doc.setDrawColor(15,15,15);doc.setLineWidth(0.6);doc.line(LM,y+1,PW-RM,y+1);y+=6;
+    doc.setFontSize(9);doc.setFont('helvetica','normal');doc.setTextColor(80,80,80);
+    doc.text(rdata.title.toUpperCase(),LM,y);y+=5;
+    const contact = [profileData?.contact?.phone, profileData?.contact?.email, profileData?.contact?.linkedin].filter(Boolean).join('  |  ');
+    if(contact){doc.setFontSize(8.5);doc.setTextColor(110,110,110);doc.text(contact,LM,y);y+=4.5;}
+    const port = profileData?.contact?.portfolio || '';
+    if(port){doc.text('Portfolio: '+port,LM,y);y+=4.5;}
+    y+=3;
+    sec('Professional Summary');
+    doc.setFontSize(10);doc.setFont('helvetica','normal');doc.setTextColor(50,50,50);
+    const sL=doc.splitTextToSize(rdata.summary||'',CW);doc.text(sL,LM,y);y+=sL.length*4.5+4;
+    if((rdata.skills||[]).length){
+      sec('Core Skills');
+      for(const s of rdata.skills){
+        guard(7);
+        doc.setFontSize(8.5);doc.setFont('helvetica','bold');doc.setTextColor(100,100,100);doc.text((s.category||'')+':',LM,y);
+        doc.setFont('helvetica','normal');doc.setTextColor(50,50,50);
+        const vL=doc.splitTextToSize(String(s.items||''),CW-38);doc.text(vL,LM+36,y);
+        y+=Math.max(vL.length*4.2,4.2)+1.5;
+      }
+      y+=2;
+    }
+    if((rdata.projects||[]).length){
+      sec('Product Management Projects');
+      if(port){doc.setFontSize(8);doc.setFont('helvetica','normal');doc.setTextColor(140,140,140);doc.text('Portfolio: '+port,LM,y);y+=5;}
+      for(const p of rdata.projects||[]){
+        guard(16);
+        doc.setFontSize(10.5);doc.setFont('helvetica','bold');doc.setTextColor(15,15,15);doc.text(String(p.name),LM,y);y+=4.5;
+        doc.setFontSize(8.5);doc.setFont('helvetica','italic');doc.setTextColor(130,130,130);doc.text(String(p.tag),LM,y);y+=5;
+        for(const b of p.bullets||[])bul(b);y+=2;
+      }
+    }
+    sec('Professional Experience');
+    for(const x of rdata.experience||[]){
+      guard(18);
+      doc.setFontSize(10.5);doc.setFont('helvetica','bold');doc.setTextColor(15,15,15);doc.text(String(x.company),LM,y);
+      doc.setFontSize(8.5);doc.setFont('helvetica','normal');doc.setTextColor(130,130,130);
+      const dW=doc.getStringUnitWidth(String(x.period))*8.5/doc.internal.scaleFactor;
+      doc.text(String(x.period),PW-RM-dW,y);y+=4.5;
+      doc.setFontSize(8.5);doc.setFont('helvetica','normal');doc.setTextColor(110,110,110);doc.text(String(x.role),LM,y);y+=5;
+      for(const b of x.bullets||[])bul(b);y+=2;
+    }
+    if((rdata.education||[]).length){
+      sec('Education');
+      for(const e of rdata.education||[]){
+        guard(10);
+        doc.setFontSize(10.5);doc.setFont('helvetica','bold');doc.setTextColor(15,15,15);doc.text(String(e.degree),LM,y);y+=4.5;
+        doc.setFontSize(8.5);doc.setFont('helvetica','normal');doc.setTextColor(110,110,110);
+        doc.text(`${e.institution}  ·  ${e.period}`,LM,y);y+=7;
+      }
+    }
+    if((rdata.certifications||[]).filter(Boolean).length){
+      sec('Certifications');
+      for(const c of rdata.certifications||[])if(c)bul(c);
+    }
+    const jtV=document.getElementById('jt').value.trim().replace(/[^a-z0-9]/gi,'_');
+    const cnV=document.getElementById('cn').value.trim().replace(/[^a-z0-9]/gi,'_');
+    const nV=(profileData?.name||'Resume').replace(/\s+/g,'_');
+    const blob=doc.output('blob');
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+    a.href=url;a.download=`${nV}_${cnV}_${jtV}.pdf`;
+    document.body.appendChild(a);a.click();
+    setTimeout(()=>{document.body.removeChild(a);URL.revokeObjectURL(url);},2000);
+  } catch(e){
+    document.getElementById('em').textContent='PDF error: '+e.message;
+    document.getElementById('em').style.display='block';
+  }
+  pdfBtn.disabled=false;pdfBtn.textContent='Download PDF';
+}
+
+/* ════════════════════════════════
+   COPY TEXT
+════════════════════════════════ */
+function copyText() {
+  if (!rdata) return;
+  const p = profileData || {};
+  const L = [];
+  L.push((p.name||'').toUpperCase());
+  L.push(rdata.title);
+  const c = [p.contact?.phone, p.contact?.email, p.contact?.linkedin].filter(Boolean).join('  |  ');
+  if(c) L.push(c);
+  if(p.contact?.portfolio) L.push('Portfolio: '+p.contact.portfolio);
+  L.push('');
+  L.push('PROFESSIONAL SUMMARY');
+  L.push(rdata.summary||'');
+  L.push('');
+  L.push('CORE SKILLS');
+  for(const s of rdata.skills||[]) L.push(`${s.category}: ${s.items}`);
+  if((rdata.projects||[]).length) {
+    L.push('');L.push('PROJECTS');
+    for(const pr of rdata.projects||[]){L.push('');L.push(`${pr.name}  —  ${pr.tag}`);for(const b of pr.bullets||[])L.push(`• ${b}`);}
+  }
+  L.push('');L.push('EXPERIENCE');
+  for(const x of rdata.experience||[]){L.push('');L.push(`${x.company}  |  ${x.role}  |  ${x.period}`);for(const b of x.bullets||[])L.push(`• ${b}`);}
+  if((rdata.education||[]).length){
+    L.push('');L.push('EDUCATION');
+    for(const e of rdata.education||[])L.push(`${e.degree}  |  ${e.institution}  |  ${e.period}`);
+  }
+  if((rdata.certifications||[]).filter(Boolean).length){
+    L.push('');L.push('CERTIFICATIONS');
+    for(const c of rdata.certifications||[])if(c)L.push(c);
+  }
+  navigator.clipboard.writeText(L.join('\n')).then(()=>{
+    const b=document.getElementById('copyBtn');
+    b.textContent='Copied!';setTimeout(()=>b.textContent='Copy text',1600);
+  });
+}
+
+/* ════════════════════════════════
+   HELPERS
+════════════════════════════════ */
+function saveApiKey(val) {
+  apiKey = val.trim();
+  const status = document.getElementById('keyStatus');
+  if (apiKey.startsWith('sk-ant-') && apiKey.length > 20) {
+    status.textContent = '✓ set';
+    status.style.color = 'var(--success)';
+    document.getElementById('apiKeyInput').style.borderColor = 'var(--border)';
+  } else if (apiKey.length > 0) {
+    status.textContent = 'invalid';
+    status.style.color = 'var(--danger)';
+  } else {
+    status.textContent = 'not set';
+    status.style.color = 'var(--muted)';
+  }
+}
+
+function getHeaders() {
+  // When running inside Claude.ai ecosystem, no key needed (injected automatically)
+  // When running locally or hosted externally, user must provide their key
+  const headers = { 'Content-Type': 'application/json' };
+  if (apiKey) {
+    headers['x-api-key'] = apiKey;
+    headers['anthropic-version'] = '2023-06-01';
+    headers['anthropic-dangerous-direct-browser-access'] = 'true';
+  }
+  return headers;
+}
+
+function checkApiKey() {
+  if (!apiKey) {
+    const em = document.getElementById('em');
+    em.textContent = 'Please enter your Anthropic API key at the top of the left panel. Get one at console.anthropic.com';
+    em.style.display = 'block';
+    return false;
+  }
+  return true;
+}
+
+function showRight(html) {
+  document.getElementById('rightPanel').innerHTML = html;
+}
+function showLoading(label) {
+  showRight(`<div class="loading-panel"><div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div><div class="loading-label">${label}</div></div>`);
+}
+function addChip(text) {
+  const el = document.getElementById('ci');
+  el.value = el.value.trim() ? el.value.trim()+'\n'+text : text;
+  el.focus();
+}
+
+// On load — restore key from sessionStorage if previously entered this session
+window.addEventListener('load', () => {
+  const saved = sessionStorage.getItem('rt_api_key');
+  if (saved) {
+    document.getElementById('apiKeyInput').value = saved;
+    saveApiKey(saved);
+  }
+});
+
+// Save to sessionStorage as user types (session only, closes with tab)
+document.addEventListener('DOMContentLoaded', () => {
+  const inp = document.getElementById('apiKeyInput');
+  if (inp) inp.addEventListener('input', e => {
+    if (e.target.value.startsWith('sk-ant-')) sessionStorage.setItem('rt_api_key', e.target.value);
+    else sessionStorage.removeItem('rt_api_key');
+  });
+});
+</script>
+</body>
+</html>
